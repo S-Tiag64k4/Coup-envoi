@@ -15,6 +15,7 @@
 <link rel="icon" href="icone.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@800&family=Sofia+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<style>.tv{margin:6px 16px 4px;font-size:14px;font-weight:600;color:var(--gold,#ffd33d);text-align:center;letter-spacing:.2px}</style>
 </head>
 <body>
 <div id="intro" aria-hidden="true"><svg viewBox="0 0 200 200"><circle pathLength="1" cx="100" cy="100" r="98"/><path pathLength="1" d="M-200 100H400"/></svg><svg class="b" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#fff"/><path d="M24 14l9.5 7-3.6 11H18.100l-3.6-11z M24 1v7l8 4 7-4A23 23 0 0024 1z M46 19l-6 5 2.5 9 4-3a23 23 0 00-.500-11z M36 43l-3-6h-9-9l-3 6a23 23 0 0024 0z M2 30l4 3L8.5 24 2 19a23 23 0 000 11z M9 8l7 4 8-4V1A23 23 0 009 8z" fill="#12201a"/></svg></div>
@@ -191,13 +192,14 @@ const ligne = m => { const f = m.st === 'post' && +m.h.s !== +m.a.s, p = !score(
   return `<button class="m ${m.st === 'in' ? 'live' : ''}" data-a="match" data-v="${esc(m.id)}">${eq(m.h, m.a)}<span class="mid">${p ? `<b class="h">${esc(heure(m.d))}</b>${m.st !== 'pre' || STATUTS[m.nm] || passe(m) ? esc(statut(m)) : ''}` : `<b><i>${esc(m.h.s)}</i><i>${esc(m.a.s)}</i></b>${esc(statut(m))}${m.h.so != null && m.h.so !== '' ? ` ${esc(m.h.so)}-${esc(m.a.so)}` : ''}${m.plein && S.demo ? '<br><em>Fiche complète</em>' : ''}`}</span>${eq(m.a, m.h)}</button>`; };
 const sansAccent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const presse = () => document.querySelectorAll('[data-a=filtre]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.filtre));
-const bloc = (t, p, ms) => `<section class="comp ${S.vus.has(t + p) ? '' : 'neuf'}" data-c="${esc(t + p)}"><h2>${esc(t)}<span>${esc(p)}</span></h2>${ms.map(ligne).join('')}</section>`;
+const CHAINES = {'uefa.champions': 'Canal+', 'uefa.europa': 'Canal+', 'uefa.europa.conf': 'Canal+', 'fra.1': 'Ligue 1+', 'eng.1': 'Canal+', 'esp.1': 'DAZN ou Disney+', 'ita.1': 'DAZN', 'ger.1': 'beIN Sports', 'fra.coupe_de_france': 'beIN Sports', 'fra.2': 'beIN Sports', 'por.1': 'beIN Sports', 'ned.1': 'DAZN', 'bel.1': 'DAZN'};
+const bloc = (t, p, ms, s) => `<section class="comp ${S.vus.has(t + p) ? '' : 'neuf'}" data-c="${esc(t + p)}"><h2>${esc(t)}<span>${esc(p)}</span></h2>${CHAINES[s] ? `<p class="tv">📺 Diffusé sur ${esc(CHAINES[s])}</p>` : ''}${ms.map(ligne).join('')}</section>`;
 function dessinerMatchs() {
   presse(); const q = sansAccent(S.q.trim()), mien = m => estFav(m.h.id) || estFav(m.a.id);
   const ms = S.matchs.filter(m => (S.filtre !== 'direct' || m.st === 'in') && (S.filtre !== 'fav' || mien(m)) && (!q || sansAccent(m.h.n + ' ' + m.a.n).includes(q))).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   if (!S.demo) S.charge ? etat('Chargement') : S.maj && etat((S.matchs.some(m => m.st === 'in') ? 'En direct, ' : 'À jour, ') + heure(S.maj), S.matchs.some(m => m.st === 'in'));
   let h = ''; if (S.filtre === 'tous' && !q) { const f = ms.filter(mien); if (f.length) h += bloc('Mes équipes', '', f); }
-  for (const c of COMPS) { const l = ms.filter(m => m.lg === c.s); if (l.length) h += bloc(c.n, c.p, l); }
+  for (const c of COMPS) { const l = ms.filter(m => m.lg === c.s); if (l.length) h += bloc(c.n, c.p, l, c.s); }
   if (h) h = `<div class="comps">${h}</div>`;
   else if (S.charge) h = `<div class="charge"><svg viewBox="0 0 48 48">${BALLON}</svg>On fait le tour des championnats</div>`;
   else if (S.filtre === 'direct') h = vide('Aucun match en direct', 'Les matchs en cours apparaîtront ici.');
@@ -282,7 +284,7 @@ const onglets = {resume: 'Résumé', compos: 'Compos', stats: 'Stats', classemen
 const coul = t => /^[0-9a-f]{6}$/i.test(t.c || '') ? `--c:#${t.c}` : '';
 function dessinerFiche(silence) { const m = S.m, c = comp(m.lg), b = t => `<button data-a="equipe" data-v="${esc(t.id)}" data-n="${esc(t.n)}" data-ab="${esc(t.ab)}">${esc(t.n)}</button>`;
   const sc = score(m, m.h) ? `${esc(m.h.s)}-${esc(m.a.s)}` : esc(heure(m.d)), info = `${esc(m.st === 'pre' && !passe(m) && !STATUTS[m.nm] ? 'Coup d\'envoi' : statut(m))}${m.h.so != null && m.h.so !== '' ? ` ${esc(m.h.so)}-${esc(m.a.so)}` : ''}<br>${esc(court(m.d))}`;
-  if (!$('sc')) $('hero').innerHTML = `${haut(m.ln || c.n)}<div class="duel"><i style="${coul(m.h)}"></i><i style="${coul(m.a)}"></i>${ecusson(m.h).replace('"cr"', '"cr g"')}${ecusson(m.a).replace('"cr"', '"cr r"')}<div class="r0" id="sc" ${sc.includes(':') ? 'style="font-size:52px"' : ''}>${sc}</div></div><div class="wrap noms">${b(m.h)}<span id="inf">${info}</span>${b(m.a)}</div>`;
+  if (!$('sc')) $('hero').innerHTML = `${haut(m.ln || c.n)}${CHAINES[m.lg] ? `<p class="tv">📺 Diffusé sur ${esc(CHAINES[m.lg])} (saison 2026-2027)</p>` : ''}<div class="duel"><i style="${coul(m.h)}"></i><i style="${coul(m.a)}"></i>${ecusson(m.h).replace('"cr"', '"cr g"')}${ecusson(m.a).replace('"cr"', '"cr r"')}<div class="r0" id="sc" ${sc.includes(':') ? 'style="font-size:52px"' : ''}>${sc}</div></div><div class="wrap noms">${b(m.h)}<span id="inf">${info}</span>${b(m.a)}</div>`;
   else { if ($('sc').textContent !== sc) { $('sc').innerHTML = `<span class="flip">${sc}</span>`; } $('inf').innerHTML = info; }
   const on = Object.entries(onglets).filter(([k]) => (k !== 'classement' || (S.demo ? APERCU.tables[m.lg] : c.t)) && (!S.demo || m.plein || !/compos|stats/.test(k))), ix = on.findIndex(([k]) => k === S.tab);
   $('tabs').style.cssText = `--k:${on.length};--n:${ix}`;
